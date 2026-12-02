@@ -29,6 +29,32 @@ class PenempatanController extends Controller
         ];
     }
 
+    // Cek apakah kuota DUDI masih tersedia.
+    // $abaikanId dipakai saat edit supaya data yang sedang diedit tidak dihitung dua kali.
+    private function kuotaPenuh(array $d, ?int $abaikanId = null): bool
+    {
+        if ($d['status'] !== 'berjalan') {
+            return false;
+        }
+        $terisi = Penempatan::where('dudi_id', $d['dudi_id'])
+            ->where('status', 'berjalan')
+            ->when($abaikanId, fn ($q) => $q->where('id', '!=', $abaikanId))
+            ->count();
+        return $terisi >= Dudi::findOrFail($d['dudi_id'])->kuota;
+    }
+
+    // Cek apakah siswa sudah punya penempatan yang masih berjalan.
+    private function siswaSudahPunya(array $d, ?int $abaikanId = null): bool
+    {
+        if ($d['status'] !== 'berjalan') {
+            return false;
+        }
+        return Penempatan::where('siswa_id', $d['siswa_id'])
+            ->where('status', 'berjalan')
+            ->when($abaikanId, fn ($q) => $q->where('id', '!=', $abaikanId))
+            ->exists();
+    }
+
     public function index()
     {
         $user = auth()->user();
@@ -44,10 +70,14 @@ class PenempatanController extends Controller
     public function store(Request $request)
     {
         $d = $request->validate($this->aturan());
-        $terisi = Penempatan::where('dudi_id', $d['dudi_id'])->where('status', 'berjalan')->count();
-        if ($d['status'] === 'berjalan' && $terisi >= Dudi::findOrFail($d['dudi_id'])->kuota) {
+
+        if ($this->siswaSudahPunya($d)) {
+            return back()->withErrors(['siswa_id' => 'Siswa ini sudah punya penempatan yang berjalan.'])->withInput();
+        }
+        if ($this->kuotaPenuh($d)) {
             return back()->withErrors(['dudi_id' => 'Kuota DUDI ini sudah penuh.'])->withInput();
         }
+
         Penempatan::create($d);
         return redirect()->route('penempatan.index')->with('sukses', 'Penempatan berhasil ditambahkan.');
     }
@@ -59,7 +89,16 @@ class PenempatanController extends Controller
 
     public function update(Request $request, Penempatan $penempatan)
     {
-        $penempatan->update($request->validate($this->aturan()));
+        $d = $request->validate($this->aturan());
+
+        if ($this->siswaSudahPunya($d, $penempatan->id)) {
+            return back()->withErrors(['siswa_id' => 'Siswa ini sudah punya penempatan yang berjalan.'])->withInput();
+        }
+        if ($this->kuotaPenuh($d, $penempatan->id)) {
+            return back()->withErrors(['dudi_id' => 'Kuota DUDI ini sudah penuh.'])->withInput();
+        }
+
+        $penempatan->update($d);
         return redirect()->route('penempatan.index')->with('sukses', 'Penempatan berhasil diubah.');
     }
 
