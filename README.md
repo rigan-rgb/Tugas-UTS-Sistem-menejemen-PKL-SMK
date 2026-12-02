@@ -23,8 +23,6 @@ Laravel 12, PHP 8.2+, MySQL, Blade, Bootstrap 5 + Bootstrap Icons (CDN), CSS kus
 6. `php artisan serve` lalu buka http://127.0.0.1:8000
 
 
-
-
 ## Akun contoh (hasil seeder, password semuanya `password`)
 | Peran | Email |
 |---|---|
