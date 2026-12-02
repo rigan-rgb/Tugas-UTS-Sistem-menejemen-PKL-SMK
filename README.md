@@ -22,7 +22,8 @@ Laravel 12, PHP 8.2+, MySQL, Blade, Bootstrap 5 + Bootstrap Icons (CDN), CSS kus
 5. `php artisan migrate --seed`
 6. `php artisan serve` lalu buka http://127.0.0.1:8000
 
-Logo sekolah (opsional): simpan sebagai `public/img/logo.png`.
+
+
 
 ## Akun contoh (hasil seeder, password semuanya `password`)
 | Peran | Email |
